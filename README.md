@@ -133,7 +133,7 @@ laptop.jpg → Tech
 
 ## 🧑‍💻 Author
 
-Sanjay
+Sanjay.R
 
 ---
 
