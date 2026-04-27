@@ -1,109 +1,33 @@
-from tensorflow.keras.applications.mobilenet_v2 import MobileNetV2, preprocess_input, decode_predictions
-from tensorflow.keras.preprocessing import image
-import numpy as np
 import os
 import shutil
+import torch
+import clip
+from PIL import Image
 
-# Load model once
-model = MobileNetV2(weights='imagenet')
+# 🔹 Setup CLIP
+device = "cpu"
+model, preprocess_clip = clip.load("ViT-B/32", device=device)
 
+# 🔹 Define categories (you can edit these anytime)
+# DEFAULT (fallback)
+categories = ["food", "animal", "technology", "person", "vehicle", "nature"]
 
-def preprocess(img_path):
-    img = image.load_img(img_path, target_size=(224, 224))
-    x = image.img_to_array(img)
-    x = np.expand_dims(x, axis=0)
-    x = preprocess_input(x)
-    return x
+def set_categories(new_categories):
+    global categories, text_tokens
+    categories = new_categories
+    text_tokens = clip.tokenize(categories).to(device)
 
+text_tokens = clip.tokenize(categories).to(device)
 
-def predict(img_path):
-    x = preprocess(img_path)
-    preds = model.predict(x)
-    decoded = decode_predictions(preds, top=3)[0]
+def predict_clip(img_path):
+    image = preprocess_clip(Image.open(img_path)).unsqueeze(0).to(device)
 
-    print(f"Predictions for {img_path}: {decoded}")  # ✅ now works
+    with torch.no_grad():
+        logits_per_image, _ = model(image, text_tokens)
+        probs = logits_per_image.softmax(dim=-1).cpu().numpy()[0]
 
-    return decoded
-
-
-def map_label(preds):
-    labels = [p[1] for p in preds]
-    confidences = [p[2] for p in preds]
-
-    print(f"All labels: {labels}")
-    print(f"Confidences: {[round(c,2) for c in confidences]}")
-
-    if max(confidences) < 0.05:
-        return "Others"
-
-    food_keywords = [
-        'pizza','burger','cheeseburger','hotdog','sandwich',
-        'cake','ice_cream','coffee','spaghetti','plate'
-    ]
-
-    tech_keywords = [
-        'laptop','notebook','computer','keyboard','mouse','monitor'
-    ]
-
-    animal_keywords = [
-        'dog','cat','retriever','hound','shepherd','puppy',
-        'kitten','bird','eagle','parrot','horse','cow'
-    ]
-
-    def match(keywords):
-        for label, conf in zip(labels, confidences):
-            for k in keywords:
-                if k in label and conf > 0.03:
-                    return True
-        return False
-
-    if match(food_keywords):
-        return "Food"
-
-    if match(tech_keywords):
-        return "Tech"
-
-    if match(animal_keywords):
-        return "Animals"
-
-    return "Others"
-
-    # 🔥 Check ALL top-3 labels
-    def match(keywords):
-        for label, conf in zip(labels, confidences):
-            for k in keywords:
-                if k in label and conf> 0.03:
-                    return True
-        return False
-
-    if match(food_keywords):
-        return "Food"
-
-    if match(tech_keywords):
-        return "Tech"
-
-    if match(animal_keywords):
-        return "Animals"
-
-    return "Others"
-
-    # 🔍 Match using substring (IMPORTANT upgrade)
-    def match(keywords):
-        return any(k in top_label for k in keywords)
-
-    if match(food_keywords):
-        return "Food"
-
-    if match(tech_keywords):
-        return "Tech"
-
-    if match(animal_keywords):
-        return "Animals"
-
-    if match(person_keywords):
-        return "People"
-
-    return "Others"
+    best_idx = probs.argmax()
+    return categories[best_idx], probs[best_idx]
 
 
 def move_file(img_path, category):
@@ -126,13 +50,12 @@ def process_folder(folder, move=True):
         if file.lower().endswith(('.jpg', '.png', '.jpeg')):
             path = os.path.join(folder, file)
 
-            preds = predict(path)
-            category = map_label(preds)
+            label, conf = predict_clip(path)
 
-            print(f"{file} → {category}")
+            print(f"{file} → {label} ({conf:.2f})")
 
             if move:
-                move_file(path, category)
+                move_file(path, label.capitalize())
 
 
 if __name__ == "__main__":
