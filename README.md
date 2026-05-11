@@ -45,8 +45,8 @@ sortify/
 ### 1️⃣ Clone Repository
 
 ```
-git clone https://github.com/YOUR_USERNAME/sortify.git
-cd sortify
+git clone https://github.com/njansanjay/SortifyAI-Image-Classifier.git
+cd SortifyAI-Image-Classifier 
 ```
 
 ---
