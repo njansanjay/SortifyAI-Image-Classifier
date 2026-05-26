@@ -4,11 +4,9 @@ import torch
 import clip
 from PIL import Image
 
-# 🔹 Setup CLIP
 device = "cpu"
 model, preprocess_clip = clip.load("ViT-B/32", device=device)
 
-# 🔹 Define categories (you can edit these anytime)
 # DEFAULT (fallback)
 categories = ["food", "animal", "technology", "person", "vehicle", "nature"]
 
