@@ -30,7 +30,6 @@ def run_sort():
     messagebox.showinfo("Done", "Images sorted successfully!")
 
 
-# ✅ UI setup (FIRST create root)
 root = tk.Tk()
 root.title("Sortify AI")
 root.geometry("450x250")
@@ -38,7 +37,6 @@ root.geometry("450x250")
 title = tk.Label(root, text="Sortify - AI Image Organizer", font=("Arial", 14))
 title.pack(pady=10)
 
-# ✅ input box
 entry = tk.Entry(root, width=50)
 entry.insert(0, "food, animal, technology, vehicle")
 entry.pack(pady=5)
